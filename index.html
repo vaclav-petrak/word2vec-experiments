@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Word2Vec Analogies — How Words Become Math</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --primary-glow: rgba(99, 102, 241, 0.25);
+            --bg: #0f172a;
+            --bg-subtle: #1e293b;
+            --card-bg: #1e293b;
+            --card-border: rgba(148, 163, 184, 0.08);
+            --text-main: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent: #34d399;
+            --accent-glow: rgba(52, 211, 153, 0.15);
+            --operator-color: #f472b6;
+            --word-color: #e2e8f0;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg);
+            background-image:
+                radial-gradient(ellipse 80% 50% at 50% -20%, rgba(99, 102, 241, 0.15), transparent),
+                radial-gradient(ellipse 60% 40% at 80% 100%, rgba(52, 211, 153, 0.08), transparent);
+            color: var(--text-main);
+            line-height: 1.7;
+            min-height: 100vh;
+        }
+
+        .wrapper {
+            max-width: 720px;
+            margin: 0 auto;
+            padding: 60px 24px 80px;
+        }
+
+        /* Language switch */
+        .lang-switch {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-bottom: 40px;
+        }
+
+        .lang-switch a {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-decoration: none;
+            padding: 6px 14px;
+            border-radius: 8px;
+            border: 1px solid var(--card-border);
+            transition: all 0.2s;
+        }
+
+        .lang-switch a:hover,
+        .lang-switch a.active {
+            color: var(--text-main);
+            background: var(--bg-subtle);
+            border-color: rgba(148, 163, 184, 0.15);
+        }
+
+        /* Hero */
+        .hero {
+            text-align: center;
+            margin-bottom: 56px;
+        }
+
+        .hero-label {
+            display: inline-block;
+            font-size: 0.72rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--primary);
+            background: rgba(99, 102, 241, 0.1);
+            padding: 5px 14px;
+            border-radius: 20px;
+            margin-bottom: 20px;
+        }
+
+        .hero h1 {
+            font-size: 2.4rem;
+            font-weight: 900;
+            letter-spacing: -0.03em;
+            line-height: 1.2;
+            background: linear-gradient(135deg, #e2e8f0 30%, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 16px;
+        }
+
+        .hero p {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            max-width: 520px;
+            margin: 0 auto;
+        }
+
+        /* Sections */
+        section {
+            margin-bottom: 48px;
+        }
+
+        section h2 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 14px;
+            letter-spacing: -0.01em;
+        }
+
+        section p {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            margin-bottom: 12px;
+        }
+
+        /* Example card */
+        .example-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 28px 32px;
+            margin: 20px 0;
+            text-align: center;
+            box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.3);
+        }
+
+        .example-eq {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--word-color);
+            margin-bottom: 8px;
+        }
+
+        .example-eq .op {
+            color: var(--operator-color);
+            font-weight: 500;
+            margin: 0 4px;
+        }
+
+        .example-result {
+            font-size: 1.8rem;
+            font-weight: 900;
+            color: var(--accent);
+        }
+
+        .example-label {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            margin-top: 6px;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Info boxes */
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            margin-top: 16px;
+        }
+
+        @media (max-width: 520px) {
+            .info-grid { grid-template-columns: 1fr; }
+            .hero h1 { font-size: 1.8rem; }
+        }
+
+        .info-box {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        .info-box h3 {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 6px;
+        }
+
+        .info-box p {
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            margin-bottom: 0;
+            line-height: 1.5;
+        }
+
+        /* Diagram */
+        .diagram {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 28px 32px;
+            margin: 20px 0;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            line-height: 1.8;
+            overflow-x: auto;
+        }
+
+        .diagram .highlight {
+            color: var(--accent);
+            font-weight: 500;
+        }
+
+        .diagram .dim {
+            color: var(--text-muted);
+        }
+
+        /* CTA */
+        .cta {
+            text-align: center;
+            margin-top: 56px;
+        }
+
+        .cta-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: linear-gradient(135deg, var(--primary), #818cf8);
+            color: white;
+            text-decoration: none;
+            padding: 16px 36px;
+            font-size: 1.05rem;
+            font-weight: 700;
+            font-family: inherit;
+            border-radius: 50px;
+            box-shadow: 0 4px 20px var(--primary-glow);
+            transition: all 0.25s ease;
+        }
+
+        .cta-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px var(--primary-glow);
+        }
+
+        .cta-sub {
+            margin-top: 12px;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        /* Divider */
+        hr {
+            border: none;
+            height: 1px;
+            background: var(--card-border);
+            margin: 48px 0;
+        }
+
+        /* Similarity explanation */
+        .sim-bar-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 8px 0;
+        }
+
+        .sim-label {
+            font-size: 0.82rem;
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--text-secondary);
+            min-width: 36px;
+        }
+
+        .sim-bar-track {
+            flex: 1;
+            height: 6px;
+            background: rgba(148, 163, 184, 0.1);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .sim-bar-fill {
+            height: 100%;
+            border-radius: 3px;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+        }
+
+        .sim-desc {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            min-width: 80px;
+        }
+    </style>
+</head>
+<body>
+    <div class="wrapper">
+
+        <div class="lang-switch">
+            <a href="index.html" class="active">EN</a>
+            <a href="index_cs.html">CZ</a>
+        </div>
+
+        <div class="hero">
+            <div class="hero-label">Interactive Experiment</div>
+            <h1>How Words Become Math</h1>
+            <p>Explore how machine learning captures meaning by turning words into vectors — and how simple arithmetic reveals surprising relationships.</p>
+        </div>
+
+        <section>
+            <h2>What is this?</h2>
+            <p>In 2013, researchers at Google developed <strong>Word2Vec</strong>, a model that learns to represent every word as a list of numbers — a <em>vector</em> — by reading billions of sentences. Words that appear in similar contexts end up with similar vectors.</p>
+            <p>The remarkable discovery: you can do <strong>arithmetic with these vectors</strong>, and the results are semantically meaningful. The classic example:</p>
+
+            <div class="example-card">
+                <div class="example-eq">
+                    king <span class="op">−</span> man <span class="op">+</span> woman <span class="op">=</span>
+                </div>
+                <div class="example-result">queen</div>
+                <div class="example-label">similarity: 0.85</div>
+            </div>
+
+            <p>The model was never told that kings and queens are related, or that gender is a concept. It discovered these patterns purely from how words are used together in text.</p>
+        </section>
+
+        <hr>
+
+        <section>
+            <h2>How to read the equations</h2>
+            <p>Each card shows an analogy in the form of vector arithmetic:</p>
+
+            <div class="diagram">
+                <span class="dim">word_A</span> <span class="highlight">−</span> <span class="dim">word_B</span> <span class="highlight">+</span> <span class="dim">word_C</span> <span class="highlight">=</span> <span class="highlight">result</span><br><br>
+                This means: take the meaning of <span class="highlight">word_A</span>,<br>
+                remove what makes it similar to <span class="highlight">word_B</span>,<br>
+                add what makes <span class="highlight">word_C</span> unique,<br>
+                → the closest word to that new vector is the <span class="highlight">result</span>.
+            </div>
+
+            <p>Think of it as: <strong>"A is to B as C is to ???"</strong></p>
+            <p>For example, <em>berlin − germany + czech = prague</em> means: "Berlin is to Germany as ??? is to Czech Republic" — and the answer is Prague.</p>
+        </section>
+
+        <hr>
+
+        <section>
+            <h2>What does the similarity score mean?</h2>
+            <p>Each result comes with a <strong>cosine similarity</strong> score between 0 and 1. It measures how close the computed vector is to the result word's vector. Higher is better:</p>
+
+            <div style="margin-top: 16px;">
+                <div class="sim-bar-container">
+                    <span class="sim-label">0.90+</span>
+                    <div class="sim-bar-track"><div class="sim-bar-fill" style="width: 95%"></div></div>
+                    <span class="sim-desc">Very strong match</span>
+                </div>
+                <div class="sim-bar-container">
+                    <span class="sim-label">0.80</span>
+                    <div class="sim-bar-track"><div class="sim-bar-fill" style="width: 80%"></div></div>
+                    <span class="sim-desc">Strong match</span>
+                </div>
+                <div class="sim-bar-container">
+                    <span class="sim-label">0.70</span>
+                    <div class="sim-bar-track"><div class="sim-bar-fill" style="width: 70%"></div></div>
+                    <span class="sim-desc">Reasonable</span>
+                </div>
+                <div class="sim-bar-container">
+                    <span class="sim-label">0.60</span>
+                    <div class="sim-bar-track"><div class="sim-bar-fill" style="width: 60%"></div></div>
+                    <span class="sim-desc">Weak match</span>
+                </div>
+            </div>
+        </section>
+
+        <hr>
+
+        <section>
+            <h2>What can the analogies reveal?</h2>
+            <div class="info-grid">
+                <div class="info-box">
+                    <h3>Geography</h3>
+                    <p>Capital cities, countries, and continental relationships are captured remarkably well.</p>
+                </div>
+                <div class="info-box">
+                    <h3>Grammar</h3>
+                    <p>Tense changes, plurals, and comparatives follow consistent vector directions.</p>
+                </div>
+                <div class="info-box">
+                    <h3>Culture</h3>
+                    <p>Drinks, food, leaders — the model links concepts to their cultural context.</p>
+                </div>
+                <div class="info-box">
+                    <h3>Bias</h3>
+                    <p>Gender and racial stereotypes from training data appear in the vectors — a key finding for AI ethics.</p>
+                </div>
+            </div>
+        </section>
+
+        <hr>
+
+        <section>
+            <h2>Technical details</h2>
+            <p>The vectors used here come from <strong>GloVe</strong> (Global Vectors for Word Representation), a model trained on a large corpus of text. Each word is represented as a 300-dimensional vector. The arithmetic is performed on these vectors, and the nearest neighbor by cosine similarity is returned as the result.</p>
+        </section>
+
+        <div class="cta">
+            <a href="website.html" class="cta-btn">Explore the Analogies →</a>
+            <div class="cta-sub">75 interactive flashcards with word vector arithmetic</div>
+        </div>
+
+    </div>
+</body>
+</html>

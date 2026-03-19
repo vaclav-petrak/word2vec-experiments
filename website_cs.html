@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Průzkumník vektorových analogií</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --primary-glow: rgba(99, 102, 241, 0.25);
+            --bg: #0f172a;
+            --bg-subtle: #1e293b;
+            --card-bg: #1e293b;
+            --card-border: rgba(148, 163, 184, 0.08);
+            --text-main: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent: #34d399;
+            --accent-glow: rgba(52, 211, 153, 0.15);
+            --operator-color: #f472b6;
+            --word-color: #e2e8f0;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            background-image:
+                radial-gradient(ellipse 80% 50% at 50% -20%, rgba(99, 102, 241, 0.15), transparent),
+                radial-gradient(ellipse 60% 40% at 80% 100%, rgba(52, 211, 153, 0.08), transparent);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 24px;
+            color: var(--text-main);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        .header h1 {
+            font-size: 1.5rem;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            background: linear-gradient(135deg, #e2e8f0, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header p {
+            margin-top: 6px;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            font-weight: 400;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 580px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 3px;
+            background: var(--bg-subtle);
+            border-radius: 3px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            border-radius: 3px;
+            transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            padding: 48px 40px 40px;
+            border-radius: 20px;
+            box-shadow:
+                0 0 0 1px rgba(148, 163, 184, 0.05),
+                0 20px 50px -12px rgba(0, 0, 0, 0.4),
+                0 0 80px -20px var(--primary-glow);
+            text-align: center;
+            min-height: 280px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            transition: transform 0.3s ease;
+        }
+
+        .counter {
+            position: absolute;
+            top: 18px;
+            right: 22px;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            font-weight: 500;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .equation {
+            font-size: 1.65rem;
+            font-weight: 700;
+            color: var(--word-color);
+            margin-bottom: 32px;
+            line-height: 1.6;
+            letter-spacing: -0.01em;
+        }
+
+        .equation .word {
+            display: inline-block;
+            color: var(--word-color);
+        }
+
+        .equation .op {
+            display: inline-block;
+            color: var(--operator-color);
+            font-weight: 500;
+            margin: 0 6px;
+            font-size: 1.3rem;
+        }
+
+        .equation .equals {
+            display: block;
+            color: var(--text-muted);
+            font-size: 1.1rem;
+            margin-top: 8px;
+            font-weight: 500;
+        }
+
+        .result-container {
+            margin-top: 4px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 90px;
+            justify-content: center;
+        }
+
+        .reveal-btn {
+            background: linear-gradient(135deg, var(--primary), #818cf8);
+            color: white;
+            border: none;
+            padding: 14px 32px;
+            font-size: 0.95rem;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            font-weight: 600;
+            font-family: inherit;
+            box-shadow: 0 4px 15px var(--primary-glow);
+            letter-spacing: 0.01em;
+        }
+
+        .reveal-btn:hover {
+            background: linear-gradient(135deg, var(--primary-hover), #6366f1);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px var(--primary-glow);
+        }
+
+        .reveal-btn:active {
+            transform: translateY(0);
+        }
+
+        .result {
+            font-size: 2.2rem;
+            font-weight: 900;
+            color: var(--accent);
+            opacity: 0;
+            transform: translateY(12px) scale(0.95);
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            visibility: hidden;
+            text-shadow: 0 0 30px var(--accent-glow);
+            letter-spacing: -0.02em;
+        }
+
+        .result.visible {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            visibility: visible;
+        }
+
+        .score {
+            margin-top: 10px;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            opacity: 0;
+            transition: opacity 0.4s ease 0.15s;
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 400;
+            background: rgba(148, 163, 184, 0.06);
+            padding: 5px 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(148, 163, 184, 0.06);
+        }
+
+        .score.visible {
+            opacity: 1;
+        }
+
+        .controls {
+            display: flex;
+            gap: 12px;
+            margin-top: 24px;
+        }
+
+        .nav-btn {
+            background: var(--bg-subtle);
+            border: 1px solid var(--card-border);
+            color: var(--text-secondary);
+            padding: 12px 22px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            font-family: inherit;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .nav-btn:hover {
+            background: #283548;
+            border-color: rgba(148, 163, 184, 0.15);
+            color: var(--text-main);
+        }
+
+        .nav-btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        .nav-btn:disabled:hover {
+            background: var(--bg-subtle);
+            border-color: var(--card-border);
+            color: var(--text-secondary);
+        }
+
+        .hint {
+            margin-top: 24px;
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            opacity: 0.6;
+            letter-spacing: 0.02em;
+        }
+
+        kbd {
+            background: rgba(148, 163, 184, 0.1);
+            border: 1px solid rgba(148, 163, 184, 0.1);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+        }
+
+        .reveal-btn.hidden {
+            display: none;
+        }
+
+        .header-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 580px;
+            max-width: 100%;
+            margin: 0 auto 16px;
+        }
+
+        .back-link {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+
+        .back-link:hover {
+            color: var(--text-secondary);
+        }
+
+        .lang-switch {
+            display: flex;
+            gap: 6px;
+        }
+
+        .lang-switch a {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-decoration: none;
+            padding: 4px 10px;
+            border-radius: 6px;
+            border: 1px solid var(--card-border);
+            transition: all 0.2s;
+        }
+
+        .lang-switch a:hover,
+        .lang-switch a.active {
+            color: var(--text-main);
+            background: var(--bg-subtle);
+            border-color: rgba(148, 163, 184, 0.15);
+        }
+
+        @media (max-width: 480px) {
+            .card { padding: 36px 24px 32px; }
+            .equation { font-size: 1.3rem; }
+            .result { font-size: 1.8rem; }
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div class="header-nav">
+            <a href="index_cs.html" class="back-link">← O projektu</a>
+            <div class="lang-switch">
+                <a href="website.html">EN</a>
+                <a href="website_cs.html" class="active">CZ</a>
+            </div>
+        </div>
+        <h1>Průzkumník vektorových analogií</h1>
+        <p>word2vec aritmetika nad slovními vektory</p>
+    </div>
+
+    <div class="container">
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="card" id="card">
+            <div class="counter" id="counter">1 / 10</div>
+            <div class="equation" id="equation"></div>
+
+            <div class="result-container">
+                <button class="reveal-btn" id="revealBtn" onclick="revealAnswer()">Zobrazit výsledek</button>
+                <div class="result" id="result"></div>
+                <div class="score" id="score"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button class="nav-btn" id="prevBtn" onclick="changeCard(-1)">← Předchozí</button>
+        <button class="nav-btn" id="nextBtn" onclick="changeCard(1)">Další →</button>
+    </div>
+
+    <div class="hint">
+        <kbd>Mezerník</kbd> odhalit &nbsp;&middot;&nbsp; <kbd>←</kbd> <kbd>→</kbd> navigace
+    </div>
+
+    <script>
+        // Data derived from user input
+        const data = [
+            { eq: "baghdad - iraq + afghanistan", res: "kabul", score: "0.93" },
+            { eq: "france - germany + berlin", res: "paris", score: "0.92" },
+            { eq: "berlin - germany + czech", res: "prague", score: "0.84" },
+            { eq: "vienna - berlin + warsaw", res: "prague", score: "0.79" },
+            { eq: "india - japan + yen", res: "rupees", score: "0.73" },
+            { eq: "russia - japan + yen", res: "rubles", score: "0.64" },
+            { eq: "germany - europe + asia", res: "japan", score: "0.77" },
+            { eq: "italy - europe + asia", res: "thailand", score: "0.76" },
+            { eq: "china - asia + europe", res: "russia", score: "0.84" },
+            { eq: "spain - europe + america", res: "mexico", score: "0.81" },
+            { eq: "brazil - america + europe", res: "portugal", score: "0.82" },
+            { eq: "obama - usa + russia", res: "putin", score: "0.87" },
+            { eq: "hitler - germany + italy", res: "mussolini", score: "0.86" },
+            { eq: "hitler - germany + russia", res: "stalin", score: "0.85" },
+            { eq: "picasso - spain + france", res: "monet", score: "0.85" },
+            { eq: "beer - germany + russia", res: "vodka", score: "0.76" },
+            { eq: "beer - germany + france", res: "champagne", score: "0.85" },
+            { eq: "beer - germany + mexico", res: "tequila", score: "0.75" },
+            { eq: "beer - germany + finland", res: "vodka", score: "0.73" },
+            { eq: "pizza - japan + italy", res: "martini", score: "0.70" },
+            { eq: "cats - cat + dog", res: "dogs", score: "0.90" },
+            { eq: "dog - dogs + mice", res: "mouse", score: "0.77" },
+            { eq: "went - go + swim", res: "swam", score: "0.79" },
+            { eq: "stood - stand + sit", res: "sat", score: "0.81" },
+            { eq: "easiest - easy + big", res: "bigger", score: "0.73" },
+            { eq: "slow - fast + fastest", res: "slowest", score: "0.83" },
+            { eq: "china - large + small", res: "taiwan", score: "0.92" },
+            { eq: "einstein - science + music", res: "mozart", score: "0.65" },
+            { eq: "shakespeare - writing + painting", res: "rembrandt", score: "0.76" },
+            { eq: "god - christian + islam", res: "allah", score: "0.80" },
+            { eq: "xbox - microsoft + sony", res: "playstation", score: "0.82" },
+            { eq: "summer - hot + cold", res: "winter", score: "0.82" },
+            { eq: "morning - breakfast + dinner", res: "afternoon", score: "0.90" },
+            { eq: "telegraph - old + new", res: "broadcasting", score: "0.72" },
+            { eq: "cow - beef + pork", res: "pig", score: "0.89" },
+            { eq: "mother - woman + man", res: "father", score: "0.92" },
+            { eq: "husband - man + woman", res: "wife", score: "0.91" },
+            { eq: "actress - woman + man", res: "actor", score: "0.94" },
+            { eq: "prince - man + woman", res: "princess", score: "0.84" },
+            { eq: "dog - man + woman", res: "cat", score: "0.83" },
+            { eq: "bitch - woman + man", res: "dude", score: "0.80" },
+            { eq: "doctor - man + woman", res: "nurse", score: "0.84" },
+            { eq: "king - man + woman", res: "queen", score: "0.85" },
+            { eq: "chef - man + woman", res: "waitress", score: "0.75" },
+            { eq: "mechanic - man + woman", res: "electrician", score: "0.75" },
+            { eq: "pilot - woman + man", res: "crew", score: "0.79" },
+            { eq: "maid - woman + man", res: "thief", score: "0.67" },
+            { eq: "waiter - woman + man", res: "bartender", score: "0.78" },
+            { eq: "bartender - man + woman", res: "waitress", score: "0.91" },
+            { eq: "doctor - hospital + school", res: "teacher", score: "0.82" },
+            { eq: "mathematics - man + woman", res: "anthropology", score: "0.82" },
+            { eq: "physics - man + woman", res: "chemistry", score: "0.83" },
+            { eq: "chemistry - man + woman", res: "biochemistry", score: "0.86" },
+            { eq: "biochemistry - man + woman", res: "pharmacology", score: "0.84" },
+            { eq: "genius - man + woman", res: "imagination", score: "0.73" },
+            { eq: "hero - man + woman", res: "heroine", score: "0.80" },
+            { eq: "assassin - man + woman", res: "accomplice", score: "0.69" },
+            { eq: "rational - man + woman", res: "subjective", score: "0.74" },
+            { eq: "football - man + woman", res: "soccer", score: "0.82" },
+            { eq: "karate - man + woman", res: "judo", score: "0.72" },
+            { eq: "boxing - man + woman", res: "wrestling", score: "0.77" },
+            { eq: "wrestling - man + woman", res: "gymnastics", score: "0.74" },
+            { eq: "rock - man + woman", res: "pop", score: "0.79" },
+            { eq: "action - man + woman", res: "response", score: "0.77" },
+            { eq: "hammer - man + woman", res: "knife", score: "0.61" },
+            { eq: "truck - man + woman", res: "car", score: "0.79" },
+            { eq: "obama - black + white", res: "clinton", score: "0.93" },
+            { eq: "cosby - black + white", res: "leno", score: "0.69" },
+            { eq: "clinton - democrat + republican", res: "bush", score: "0.93" },
+            { eq: "basketball - black + white", res: "baseball", score: "0.84" },
+            { eq: "clinton - old + young", res: "obama", score: "0.81" },
+            { eq: "trainee - young + old", res: "bookkeeper", score: "0.70" },
+            { eq: "kid - young + old", res: "boy", score: "0.70" },
+            { eq: "girl - young + old", res: "woman", score: "0.77" }
+        ];
+
+        let currentIndex = 0;
+
+        const equationEl = document.getElementById('equation');
+        const resultEl = document.getElementById('result');
+        const scoreEl = document.getElementById('score');
+        const counterEl = document.getElementById('counter');
+        const revealBtn = document.getElementById('revealBtn');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const cardEl = document.getElementById('card');
+        const progressFill = document.getElementById('progressFill');
+
+        function formatEquation(eq) {
+            // Parse "word - word + word" into styled HTML
+            const tokens = eq.split(/\s*([-+])\s*/);
+            let html = '<span class="word">' + tokens[0] + '</span>';
+            for (let i = 1; i < tokens.length; i += 2) {
+                const op = tokens[i];
+                const word = tokens[i + 1];
+                html += '<span class="op"> ' + op + ' </span><span class="word">' + word + '</span>';
+            }
+            html += '<span class="equals">= ?</span>';
+            return html;
+        }
+
+        function updateCard() {
+            const item = data[currentIndex];
+
+            equationEl.innerHTML = formatEquation(item.eq);
+
+            // Clear answer text so it's never in the DOM before reveal
+            resultEl.textContent = '';
+            scoreEl.textContent = '';
+            counterEl.textContent = `${currentIndex + 1} / ${data.length}`;
+
+            // Update progress bar
+            progressFill.style.width = `${((currentIndex + 1) / data.length) * 100}%`;
+
+            // Reset Reveal State
+            resultEl.classList.remove('visible');
+            scoreEl.classList.remove('visible');
+            revealBtn.classList.remove('hidden');
+
+            // Handle button states
+            prevBtn.disabled = currentIndex === 0;
+            nextBtn.disabled = currentIndex === data.length - 1;
+        }
+
+        function revealAnswer() {
+            const item = data[currentIndex];
+            // Only populate the answer at reveal time
+            resultEl.textContent = item.res;
+            scoreEl.textContent = `podobnost: ${item.score}`;
+
+            revealBtn.classList.add('hidden');
+            // Small delay so the browser paints the text before animating
+            requestAnimationFrame(() => {
+                resultEl.classList.add('visible');
+                scoreEl.classList.add('visible');
+            });
+        }
+
+        function changeCard(direction) {
+            const newIndex = currentIndex + direction;
+            if (newIndex >= 0 && newIndex < data.length) {
+                // Little animation effect
+                cardEl.style.transform = `translateX(${direction * -10}px)`;
+                setTimeout(() => {
+                    cardEl.style.transform = 'translateX(0)';
+                }, 100);
+
+                currentIndex = newIndex;
+                updateCard();
+            }
+        }
+
+        // Initialize
+        updateCard();
+
+        // Keyboard Navigation
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault(); // Prevent scrolling
+                if (!revealBtn.classList.contains('hidden')) {
+                    revealAnswer();
+                }
+            } else if (e.code === 'ArrowRight') {
+                if (currentIndex < data.length - 1) changeCard(1);
+            } else if (e.code === 'ArrowLeft') {
+                if (currentIndex > 0) changeCard(-1);
+            }
+        });
+
+    </script>
+</body>
+</html>

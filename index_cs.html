@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Word2Vec Analogie — Když se slova stanou matematikou</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --primary-glow: rgba(99, 102, 241, 0.25);
+            --bg: #0f172a;
+            --bg-subtle: #1e293b;
+            --card-bg: #1e293b;
+            --card-border: rgba(148, 163, 184, 0.08);
+            --text-main: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent: #34d399;
+            --accent-glow: rgba(52, 211, 153, 0.15);
+            --operator-color: #f472b6;
+            --word-color: #e2e8f0;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg);
+            background-image:
+                radial-gradient(ellipse 80% 50% at 50% -20%, rgba(99, 102, 241, 0.15), transparent),
+                radial-gradient(ellipse 60% 40% at 80% 100%, rgba(52, 211, 153, 0.08), transparent);
+            color: var(--text-main);
+            line-height: 1.7;
+            min-height: 100vh;
+        }
+
+        .wrapper {
+            max-width: 720px;
+            margin: 0 auto;
+            padding: 60px 24px 80px;
+        }
+
+        .lang-switch {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-bottom: 40px;
+        }
+
+        .lang-switch a {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-decoration: none;
+            padding: 6px 14px;
+            border-radius: 8px;
+            border: 1px solid var(--card-border);
+            transition: all 0.2s;
+        }
+
+        .lang-switch a:hover,
+        .lang-switch a.active {
+            color: var(--text-main);
+            background: var(--bg-subtle);
+            border-color: rgba(148, 163, 184, 0.15);
+        }
+
+        .hero {
+            text-align: center;
+            margin-bottom: 56px;
+        }
+
+        .hero-label {
+            display: inline-block;
+            font-size: 0.72rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--primary);
+            background: rgba(99, 102, 241, 0.1);
+            padding: 5px 14px;
+            border-radius: 20px;
+            margin-bottom: 20px;
+        }
+
+        .hero h1 {
+            font-size: 2.4rem;
+            font-weight: 900;
+            letter-spacing: -0.03em;
+            line-height: 1.2;
+            background: linear-gradient(135deg, #e2e8f0 30%, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 16px;
+        }
+
+        .hero p {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            max-width: 540px;
+            margin: 0 auto;
+        }
+
+        section {
+            margin-bottom: 48px;
+        }
+
+        section h2 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 14px;
+            letter-spacing: -0.01em;
+        }
+
+        section p {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            margin-bottom: 12px;
+        }
+
+        .example-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 28px 32px;
+            margin: 20px 0;
+            text-align: center;
+            box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.3);
+        }
+
+        .example-eq {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--word-color);
+            margin-bottom: 8px;
+        }
+
+        .example-eq .op {
+            color: var(--operator-color);
+            font-weight: 500;
+            margin: 0 4px;
+        }
+
+        .example-result {
+            font-size: 1.8rem;
+            font-weight: 900;
+            color: var(--accent);
+        }
+
+        .example-label {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            margin-top: 6px;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            margin-top: 16px;
+        }
+
+        @media (max-width: 520px) {
+            .info-grid { grid-template-columns: 1fr; }
+            .hero h1 { font-size: 1.8rem; }
+        }
+
+        .info-box {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        .info-box h3 {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 6px;
+        }
+
+        .info-box p {
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            margin-bottom: 0;
+            line-height: 1.5;
+        }
+
+        .diagram {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 28px 32px;
+            margin: 20px 0;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            line-height: 1.8;
+            overflow-x: auto;
+        }
+
+        .diagram .highlight {
+            color: var(--accent);
+            font-weight: 500;
+        }
+
+        .diagram .dim {
+            color: var(--text-muted);
+        }
+
+        .sim-bar-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 8px 0;
+        }
+
+        .sim-label {
+            font-size: 0.82rem;
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--text-secondary);
+            min-width: 36px;
+        }
+
+        .sim-bar-track {
+            flex: 1;
+            height: 6px;
+            background: rgba(148, 163, 184, 0.1);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .sim-bar-fill {
+            height: 100%;
+            border-radius: 3px;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+        }
+
+        .sim-desc {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            min-width: 90px;
+        }
+
+        hr {
+            border: none;
+            height: 1px;
+            background: var(--card-border);
+            margin: 48px 0;
+        }
+
+        .cta {
+            text-align: center;
+            margin-top: 56px;
+        }
+
+        .cta-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: linear-gradient(135deg, var(--primary), #818cf8);
+            color: white;
+            text-decoration: none;
+            padding: 16px 36px;
+            font-size: 1.05rem;
+            font-weight: 700;
+            font-family: inherit;
+            border-radius: 50px;
+            box-shadow: 0 4px 20px var(--primary-glow);
+            transition: all 0.25s ease;
+        }
+
+        .cta-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px var(--primary-glow);
+        }
+
+        .cta-sub {
+            margin-top: 12px;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+<body>
+    <div class="wrapper">
+
+        <div class="lang-switch">
+            <a href="index.html">EN</a>
+            <a href="index_cs.html" class="active">CZ</a>
+        </div>
+
+        <div class="hero">
+            <div class="hero-label">Interaktivní experiment</div>
+            <h1>Když se slova stanou matematikou</h1>
+            <p>Prozkoumejte, jak strojové učení zachycuje význam slov tím, že je převádí na vektory — a jak jednoduchá aritmetika odhaluje překvapivé souvislosti.</p>
+        </div>
+
+        <section>
+            <h2>O co se jedná?</h2>
+            <p>V roce 2013 vyvinuli výzkumníci v Googlu model <strong>Word2Vec</strong>, který se naučí reprezentovat každé slovo jako seznam čísel — <em>vektor</em> — čtením miliard vět. Slova, která se objevují v podobných kontextech, skončí s podobnými vektory.</p>
+            <p>Pozoruhodný objev: s těmito vektory lze provádět <strong>aritmetické operace</strong> a výsledky dávají sémantický smysl. Klasický příklad:</p>
+
+            <div class="example-card">
+                <div class="example-eq">
+                    king <span class="op">−</span> man <span class="op">+</span> woman <span class="op">=</span>
+                </div>
+                <div class="example-result">queen</div>
+                <div class="example-label">podobnost: 0.85</div>
+            </div>
+
+            <p>Modelu nikdo neřekl, že králové a královny spolu souvisejí, ani že pohlaví je koncept. Tyto vzorce objevil čistě z toho, jak se slova používají společně v textu.</p>
+        </section>
+
+        <hr>
+
+        <section>
+            <h2>Jak číst rovnice</h2>
+            <p>Každá karta zobrazuje analogii ve formě vektorové aritmetiky:</p>
+
+            <div class="diagram">
+                <span class="dim">slovo_A</span> <span class="highlight">−</span> <span class="dim">slovo_B</span> <span class="highlight">+</span> <span class="dim">slovo_C</span> <span class="highlight">=</span> <span class="highlight">výsledek</span><br><br>
+                To znamená: vezmi význam <span class="highlight">slova_A</span>,<br>
+                odeber to, čím je podobné <span class="highlight">slovu_B</span>,<br>
+                přidej to, co je unikátní pro <span class="highlight">slovo_C</span>,<br>
+                → nejbližší slovo k tomuto novému vektoru je <span class="highlight">výsledek</span>.
+            </div>
+
+            <p>Představte si to jako: <strong>„A je k B jako C je k ???"</strong></p>
+            <p>Například <em>berlin − germany + czech = prague</em> znamená: „Berlín je k Německu jako ??? k České republice" — a odpověď je Praha.</p>
+        </section>
+
+        <hr>
+
+        <section>
+            <h2>Co znamená skóre podobnosti?</h2>
+            <p>Ke každému výsledku je přiřazeno skóre <strong>kosinové podobnosti</strong> v rozmezí 0 až 1. Měří, jak blízko je vypočtený vektor k vektoru výsledného slova. Čím vyšší, tím lepší:</p>
+
+            <div style="margin-top: 16px;">
+                <div class="sim-bar-container">
+                    <span class="sim-label">0.90+</span>
+                    <div class="sim-bar-track"><div class="sim-bar-fill" style="width: 95%"></div></div>
+                    <span class="sim-desc">Velmi silná shoda</span>
+                </div>
+                <div class="sim-bar-container">
+                    <span class="sim-label">0.80</span>
+                    <div class="sim-bar-track"><div class="sim-bar-fill" style="width: 80%"></div></div>
+                    <span class="sim-desc">Silná shoda</span>
+                </div>
+                <div class="sim-bar-container">
+                    <span class="sim-label">0.70</span>
+                    <div class="sim-bar-track"><div class="sim-bar-fill" style="width: 70%"></div></div>
+                    <span class="sim-desc">Přijatelná</span>
+                </div>
+                <div class="sim-bar-container">
+                    <span class="sim-label">0.60</span>
+                    <div class="sim-bar-track"><div class="sim-bar-fill" style="width: 60%"></div></div>
+                    <span class="sim-desc">Slabá shoda</span>
+                </div>
+            </div>
+        </section>
+
+        <hr>
+
+        <section>
+            <h2>Co analogie odhalují?</h2>
+            <div class="info-grid">
+                <div class="info-box">
+                    <h3>Zeměpis</h3>
+                    <p>Hlavní města, země a kontinentální vztahy jsou zachyceny pozoruhodně přesně.</p>
+                </div>
+                <div class="info-box">
+                    <h3>Gramatika</h3>
+                    <p>Změny času, množná čísla a stupňování sledují konzistentní vektorové směry.</p>
+                </div>
+                <div class="info-box">
+                    <h3>Kultura</h3>
+                    <p>Nápoje, jídlo, politici — model propojuje koncepty s jejich kulturním kontextem.</p>
+                </div>
+                <div class="info-box">
+                    <h3>Předsudky</h3>
+                    <p>Genderové a rasové stereotypy z trénovacích dat se promítají do vektorů — klíčové zjištění pro etiku AI.</p>
+                </div>
+            </div>
+        </section>
+
+        <hr>
+
+        <section>
+            <h2>Technické detaily</h2>
+            <p>Vektory použité zde pocházejí z modelu <strong>GloVe</strong> (Global Vectors for Word Representation), trénovaného na rozsáhlém textovém korpusu. Každé slovo je reprezentováno jako 300-rozměrný vektor. Aritmetika se provádí nad těmito vektory a jako výsledek je vrácen nejbližší soused podle kosinové podobnosti.</p>
+        </section>
+
+        <div class="cta">
+            <a href="website_cs.html" class="cta-btn">Prozkoumat analogie →</a>
+            <div class="cta-sub">75 interaktivních kartiček s vektorovou aritmetikou slov</div>
+        </div>
+
+    </div>
+</body>
+</html>
