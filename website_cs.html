@@ -443,7 +443,47 @@
             { eq: "clinton - old + young", res: "obama", score: "0.81" },
             { eq: "trainee - young + old", res: "bookkeeper", score: "0.70" },
             { eq: "kid - young + old", res: "boy", score: "0.70" },
-            { eq: "girl - young + old", res: "woman", score: "0.77" }
+            { eq: "girl - young + old", res: "woman", score: "0.77" },
+
+            // --- NEW: Capital City Swaps ---
+            { eq: "tokyo - japan + france", res: "paris", score: "0.92" },
+            { eq: "paris - france + japan", res: "tokyo", score: "0.92" },
+            { eq: "moscow - russia + china", res: "beijing", score: "0.93" },
+
+            // --- NEW: Religion & Culture ---
+            { eq: "bible - christianity + islam", res: "quran", score: "0.81" },
+            { eq: "mosque - islam + christianity", res: "synagogue", score: "0.82" },
+            { eq: "temple - buddhism + christianity", res: "church", score: "0.81" },
+
+            // --- NEW: Rulers & Government ---
+            { eq: "president - democracy + kingdom", res: "king", score: "0.75" },
+            { eq: "emperor - japan + france", res: "bonaparte", score: "0.80" },
+
+            // --- NEW: Drinks ---
+            { eq: "vodka - russia + france", res: "champagne", score: "0.80" },
+
+            // --- NEW: Grammar ---
+            { eq: "larger - large + small", res: "smaller", score: "0.94" },
+            { eq: "taught - teach + learn", res: "learned", score: "0.93" },
+            { eq: "better - best + worst", res: "worse", score: "0.87" },
+            { eq: "women - girl + boy", res: "men", score: "0.87" },
+            { eq: "spoken - speak + wrote", res: "written", score: "0.80" },
+            { eq: "teeth - tooth + foot", res: "feet", score: "0.81" },
+            { eq: "feet - foot + tooth", res: "teeth", score: "0.80" },
+
+            // --- NEW: Baby Animals ---
+            { eq: "puppy - dog + cat", res: "puppies", score: "0.77" },
+
+            // --- NEW: More Capital Cities ---
+            { eq: "delhi - india + china", res: "beijing", score: "0.93" },
+            { eq: "madrid - spain + italy", res: "milan", score: "0.91" },
+            { eq: "athens - greece + italy", res: "turin", score: "0.86" },
+
+            // --- NEW: More Grammar (Past Tense & Superlatives) ---
+            { eq: "bought - buy + sell", res: "sold", score: "0.95" },
+            { eq: "sold - sell + buy", res: "bought", score: "0.94" },
+            { eq: "caught - catch + throw", res: "thrown", score: "0.91" },
+            { eq: "biggest - big + small", res: "largest", score: "0.90" }
         ];
 
         let currentIndex = 0;
